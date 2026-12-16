@@ -1,0 +1,205 @@
+
+-- HOSPITAL MANAGEMENT SYSTEM
+-- Database: MySQL
+
+-- 1. CREATE DATABASE
+CREATE DATABASE HospitalDB;
+USE HospitalDB;
+
+-- 2. CREATE TABLES
+
+CREATE TABLE Doctors (
+    doctor_id INT PRIMARY KEY,
+    doctor_name VARCHAR(100),
+    specialization VARCHAR(100),
+    salary DECIMAL(10,2)
+);
+
+CREATE TABLE Patients (
+    patient_id INT PRIMARY KEY,
+    patient_name VARCHAR(100),
+    age INT,
+    gender VARCHAR(10),
+    phone VARCHAR(15)
+);
+
+CREATE TABLE Appointments (
+    appointment_id INT PRIMARY KEY,
+    patient_id INT,
+    doctor_id INT,
+    appointment_date DATE,
+    status VARCHAR(30),
+    FOREIGN KEY (patient_id)
+        REFERENCES Patients(patient_id),
+    FOREIGN KEY (doctor_id)
+        REFERENCES Doctors(doctor_id)
+);
+
+CREATE TABLE Bills (
+    bill_id INT PRIMARY KEY,
+    patient_id INT,
+    amount DECIMAL(10,2),
+    payment_status VARCHAR(20),
+    FOREIGN KEY (patient_id)
+        REFERENCES Patients(patient_id)
+);
+
+-- 3. INSERT DATA
+
+INSERT INTO Doctors VALUES
+(1, 'Dr. Ravi', 'Cardiology', 80000),
+(2, 'Dr. Priya', 'Neurology', 90000),
+(3, 'Dr. Kumar', 'Orthopedics', 75000),
+(4, 'Dr. Sneha', 'Dermatology', 70000);
+
+INSERT INTO Patients VALUES
+(101, 'Rahul', 25, 'Male', '9876543210'),
+(102, 'Priya', 30, 'Female', '9876543211'),
+(103, 'Arun', 40, 'Male', '9876543212'),
+(104, 'Sneha', 22, 'Female', '9876543213');
+
+INSERT INTO Appointments VALUES
+(1, 101, 1, '2026-12-10', 'Completed'),
+(2, 102, 2, '2026-12-11', 'Pending'),
+(3, 103, 3, '2026-12-12', 'Completed'),
+(4, 104, 4, '2026-12-13', 'Pending');
+
+INSERT INTO Bills VALUES
+(1, 101, 5000, 'Paid'),
+(2, 102, 3000, 'Unpaid'),
+(3, 103, 7000, 'Paid'),
+(4, 104, 2500, 'Unpaid');
+
+-- 4. DISPLAY ALL RECORDS
+
+SELECT * FROM Doctors;
+SELECT * FROM Patients;
+SELECT * FROM Appointments;
+SELECT * FROM Bills;
+
+-- 5. WHERE CONDITION
+
+SELECT * FROM Patients
+WHERE age > 25;
+
+-- 6. ORDER BY
+
+SELECT * FROM Doctors
+ORDER BY salary DESC;
+
+-- 7. UPDATE COMMAND
+
+UPDATE Patients
+SET age = 26
+WHERE patient_id = 101;
+
+-- 8. DELETE COMMAND
+
+DELETE FROM Bills
+WHERE bill_id = 4;
+
+-- 9. JOIN QUERY
+
+SELECT
+    Patients.patient_name,
+    Doctors.doctor_name,
+    Doctors.specialization,
+    Appointments.appointment_date,
+    Appointments.status
+FROM Appointments
+JOIN Patients
+ON Appointments.patient_id = Patients.patient_id
+JOIN Doctors
+ON Appointments.doctor_id = Doctors.doctor_id;
+
+-- 10. COUNT FUNCTION
+
+SELECT COUNT(*) AS total_patients
+FROM Patients;
+
+-- 11. SUM FUNCTION
+
+SELECT SUM(amount) AS total_bill_amount
+FROM Bills;
+
+-- 12. AVG FUNCTION
+
+SELECT AVG(salary) AS average_doctor_salary
+FROM Doctors;
+
+-- 13. GROUP BY
+
+SELECT payment_status,
+       COUNT(*) AS total_bills
+FROM Bills
+GROUP BY payment_status;
+
+-- 14. SUBQUERY
+
+SELECT doctor_name, salary
+FROM Doctors
+WHERE salary > (
+    SELECT AVG(salary)
+    FROM Doctors
+);
+
+-- 15. VIEW
+
+CREATE VIEW PatientDetails AS
+SELECT
+    Patients.patient_id,
+    Patients.patient_name,
+    Doctors.doctor_name,
+    Appointments.appointment_date
+FROM Appointments
+JOIN Patients
+ON Appointments.patient_id = Patients.patient_id
+JOIN Doctors
+ON Appointments.doctor_id = Doctors.doctor_id;
+
+SELECT * FROM PatientDetails;
+
+-- 16. STORED PROCEDURE
+
+DELIMITER //
+
+CREATE PROCEDURE GetAllPatients()
+BEGIN
+    SELECT * FROM Patients;
+END //
+
+DELIMITER ;
+
+CALL GetAllPatients();
+
+CREATE TRIGGER CheckPatientAge
+BEFORE INSERT ON Patients
+FOR EACH ROW
+BEGIN
+    IF NEW.age <= 0 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Invalid patient age';
+    END IF;
+
+DELIMITER ;
+
+
+SELECT
+    payment_status,
+    SUM(amount) AS total_amount
+FROM Bills
+GROUP BY payment_status;
+
+OUTPUT:
+
+total_patients
+--------------
+4
+
+total_bill_amount
+-----------------
+15000
+
+average_doctor_salary
+---------------------
+78750
